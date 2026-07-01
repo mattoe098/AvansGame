@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Avans SE: Propedeuse Run</title>
+<style>
+  :root{
+    --avans:#e6007e;        /* Avans magenta */
+    --avans-dark:#a80059;
+    --bg:#0e1020;
+    --bg2:#171a33;
+    --panel:#1e2242;
+    --text:#eef1ff;
+    --muted:#a6acd6;
+    --good:#28d17c;
+    --coffee:#c98a3b;
+    --bad:#ff5470;
+    --gold:#ffd23f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 800px at 70% -10%,#2a2050 0%,var(--bg) 55%);
+    color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    min-height:100%;padding:14px;
+  }
+  #game{
+    position:relative;
+    width:min(480px,96vw);
+    height:min(720px,88vh);
+    background:linear-gradient(180deg,#20244a 0%,#12152b 100%);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05) inset;
+    user-select:none;
+  }
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    padding:10px 12px;pointer-events:none;font-size:13px;z-index:5;
+  }
+  .hud-box{
+    background:rgba(11,13,30,.55);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.08);border-radius:12px;
+    padding:7px 10px;line-height:1.25;min-width:104px;
+  }
+  .hud-box b{font-size:16px}
+  .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:6px;transition:width .18s ease}
+  #energyFill{background:linear-gradient(90deg,#28d17c,#7dffb8)}
+  #ectsFill{background:linear-gradient(90deg,var(--avans),#ff7ac2)}
+  .label{color:var(--muted);font-size:11px;letter-spacing:.3px;text-transform:uppercase}
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:absolute;inset:0;z-index:20;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:26px;gap:14px;
+    background:linear-gradient(180deg,rgba(10,12,26,.86),rgba(10,12,26,.94));
+    backdrop-filter:blur(3px);overflow:auto;
+  }
+  .overlay.hidden{display:none}
+  .logo{
+    font-weight:800;letter-spacing:.5px;font-size:13px;color:#fff;
+    background:var(--avans);padding:5px 12px;border-radius:999px;
+    box-shadow:0 6px 20px rgba(230,0,126,.45);
+  }
+  h1{font-size:30px;margin:2px 0 0;line-height:1.1}
+  h2{font-size:23px;margin:0}
+  p{margin:0;color:var(--muted);font-size:14px;line-height:1.55;max-width:400px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-size:13px;color:var(--text)}
+  .legend span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);padding:5px 10px;border-radius:10px}
+  .btn{
+    cursor:pointer;border:none;border-radius:12px;
+    background:var(--avans);color:#fff;font-weight:700;font-size:16px;
+    padding:13px 26px;box-shadow:0 8px 22px rgba(230,0,126,.45);
+    transition:transform .08s ease,filter .15s ease;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:translateY(2px)}
+  .btn.ghost{background:rgba(255,255,255,.09);box-shadow:none;font-size:14px;padding:11px 20px}
+  .card{
+    background:var(--panel);border:1px solid rgba(255,255,255,.08);
+    border-radius:16px;padding:18px 18px;max-width:410px;width:100%;
+  }
+  .fact{display:flex;gap:12px;text-align:left;align-items:flex-start;margin-top:4px}
+  .fact .em{font-size:26px;flex:0 0 auto;line-height:1}
+  .fact p{color:var(--text);font-size:14px}
+  .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .links a{color:#ff9ad2;font-size:12.5px;text-decoration:none;border-bottom:1px dashed rgba(255,154,210,.5)}
+  .links a:hover{color:#fff}
+  .tag{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .big{font-size:52px;line-height:1;margin:4px 0}
+  .stat-row{display:flex;gap:18px;justify-content:center;margin-top:4px}
+  .stat-row div{background:rgba(255,255,255,.06);padding:8px 14px;border-radius:12px}
+  .stat-row b{display:block;font-size:22px}
+  .controls-hint{font-size:12px;color:var(--muted)}
+  .pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;
+    background:rgba(11,13,30,.55);border:1px solid rgba(255,255,255,.08);
+    padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}
+  /* pause button */
+  #pauseBtn{position:absolute;bottom:10px;right:10px;z-index:6;pointer-events:auto;
+    width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);
+    background:rgba(11,13,30,.55);color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(6px)}
+  .toast{position:absolute;left:50%;top:46%;transform:translateX(-50%);z-index:8;
+    font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .credit{font-size:11px;color:var(--muted);opacity:.8}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-box">
+      <div class="label">Studiepunten (ECTS)</div>
+      <b><span id="ectsNow">0</span> / 60</b>
+      <div class="bar"><i id="ectsFill" style="width:0%"></i></div>
+    </div>
+    <div class="hud-box" style="text-align:right">
+      <div class="label">Energie</div>
+      <b><span id="energyNow">100</span>%</b>
+      <div class="bar"><i id="energyFill" style="width:100%"></i></div>
+    </div>
+  </div>
+  <div id="pill" class="pill hidden">Blok 1</div>
+  <button id="pauseBtn" class="hidden">⏸</button>
+  <div id="toast" class="toast"></div>
+
+  <!-- START -->
+  <div id="startScreen" class="overlay">
+    <span class="logo">AVANS · SOFTWARE ENGINEERING</span>
+    <h1>Propedeuse&nbsp;Run</h1>
+    <p>Speel je eerste jaar Software Engineering aan Avans. Vang <b style="color:var(--good)">ECTS-studiepunten</b>,
+       drink <b style="color:var(--coffee)">koffie</b> voor energie en ontwijk <b style="color:var(--bad)">bugs</b> en
+       <b style="color:var(--bad)">afleidingen</b>. Haal <b>45 van de 60 ECTS</b> in 4 blokken en verdien je&nbsp;<b>P</b>!</p>
+    <div class="legend">
+      <span>🎓 +ECTS</span><span>☕ +energie</span><span>📚 kennis-bonus</span>
+      <span>🐛 bug −energie</span><span>📱 afleiding −energie</span>
+    </div>
+    <button class="btn" id="startBtn">Start je studie ▸</button>
+    <p class="controls-hint">Beweeg met ← → of A/D · of sleep/tik op je scherm (mobiel)</p>
+    <div class="card" style="margin-top:4px">
+      <span class="tag">Echte Avans-info</span>
+      <div class="fact"><span class="em">🎯</span><p>Jaar 1 is de <b>propedeuse</b> (60 ECTS). Met minstens <b>45 ECTS</b> ga je automatisch door naar jaar 2 (BSA). De hele opleiding telt 240 ECTS over 4 jaar.</p></div>
+    </div>
+  </div>
+
+  <!-- INTERSTITIAL (between blokken / info) -->
+  <div id="infoScreen" class="overlay hidden">
+    <span class="tag" id="infoTag">Blok voltooid</span>
+    <h2 id="infoTitle">Blok 1 afgerond!</h2>
+    <div class="stat-row">
+      <div><span class="label">ECTS totaal</span><b id="infoEcts">0</b></div>
+      <div><span class="label">Energie</span><b id="infoEnergy">100%</b></div>
+    </div>
+    <div class="card">
+      <span class="tag">Wist je dat?</span>
+      <div class="fact"><span class="em" id="factEm">💡</span><p id="factText"></p></div>
+    </div>
+    <button class="btn" id="nextBtn">Volgende blok ▸</button>
+  </div>
+
+  <!-- GAME OVER / WIN -->
+  <div id="endScreen" class="overlay hidden">
+    <div class="big" id="endEmoji">🎓</div>
+    <h2 id="endTitle">Propedeuse gehaald!</h2>
+    <p id="endText"></p>
+    <div class="stat-row">
+      <div><span class="label">ECTS</span><b id="endEcts">0</b></div>
+      <div><span class="label">Score</span><b id="endScore">0</b></div>
+      <div><span class="label">Blok</span><b id="endBlok">1</b></div>
+    </div>
+    <button class="btn" id="restartBtn">Opnieuw spelen ↺</button>
+    <div class="card">
+      <span class="tag">Meer weten? Handige Avans-links</span>
+      <div class="links">
+        <a href="https://www.avans.nl/studeren/opleidingen/bachelor/software-engineering-studierichting-voltijd" target="_blank" rel="noopener">Software Engineering (voltijd)</a>
+        <a href="https://www.avans.nl/studeren/praktische-zaken/wegwijs-bij-avans" target="_blank" rel="noopener">Wegwijs bij Avans</a>
+        <a href="https://www.avans.nl" target="_blank" rel="noopener">avans.nl</a>
+      </div>
+    </div>
+    <p class="credit">Gemaakt als studiegame · info gebaseerd op avans.nl</p>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pauseScreen" class="overlay hidden">
+    <h2>Gepauzeerd</h2>
+    <p>Even koffie halen? ☕</p>
+    <button class="btn" id="resumeBtn">Verder spelen ▸</button>
+    <button class="btn ghost" id="quitBtn">Stoppen</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+
+  // ---------- Responsive canvas (internal resolution) ----------
+  const W = 480, H = 720;           // logical resolution
+  function fit(){
+    const r = window.devicePixelRatio || 1;
+    cv.width = W * r; cv.height = H * r;
+    ctx.setTransform(r,0,0,r,0,0);
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  // ---------- Game data ----------
+  const BLOKKEN = [
+    {
+      name: 'Blok 1 · Oriëntatie',
+      goal: 15, dur: 42, spawn: 780, fallMin: 110, fallMax: 170, badRate: 0.30,
+      fact: { em:'🧭', text:'In jaar 1 oriënteer je je breed: je leert het complete ontwikkelproces — van requirements en ontwerp tot bouwen en testen. Je start samen met studenten Embedded Software Engineering.' }
+    },
+    {
+      name: 'Blok 2 · Ontwerpen & Data',
+      goal: 30, dur: 46, spawn: 700, fallMin: 130, fallMax: 200, badRate: 0.36,
+      fact: { em:'🗄️', text:'Je duikt in ontwerpen, databases en technische onderwerpen zoals hardware en robots. Software draait op web, desktop én mobiel en werkt samen met een database.' }
+    },
+    {
+      name: 'Blok 3 · Samenwerken',
+      goal: 45, dur: 50, spawn: 630, fallMin: 150, fallMax: 230, badRate: 0.42,
+      fact: { em:'🤝', text:'Je werkt soms alleen en soms in kleine projectgroepen voor een echte opdrachtgever. Samenwerken en communiceren zijn net zo belangrijk als programmeren.' }
+    },
+    {
+      name: 'Blok 4 · De eindsprint',
+      goal: 60, dur: 54, spawn: 560, fallMin: 170, fallMax: 260, badRate: 0.48,
+      fact: { em:'🏁', text:'Haal je jaar 1 met alle 60 ECTS, dan heb je je P (propedeusediploma)! Met minimaal 45 ECTS stroom je sowieso door naar jaar 2. Op naar de bachelor van 240 ECTS!' }
+    }
+  ];
+
+  const KNOWLEDGE_TOASTS = [
+    'Requirements: wat moet de software doen?',
+    'Testen voorkomt bugs in productie!',
+    'Versiebeheer met Git = teamwork.',
+    'Clean code leest als een boek.',
+    'Een database bewaart je data netjes.',
+    'Debuggen is ook programmeren.',
+    'Scrum: werk in korte sprints.',
+    'UML helpt je ontwerp visualiseren.'
+  ];
+
+  // ---------- State ----------
+  const state = {
+    scene: 'start',        // start | play | info | end | pause
+    blok: 0,
+    ects: 0,
+    energy: 100,
+    score: 0,
+    tLeft: 0,              // seconds left in blok
+    lastSpawn: 0,
+    items: [],
+    particles: [],
+    running: false,
+    lastTime: 0,
+    won: false
+  };
+
+  const player = { x: W/2, y: H-70, w: 74, h: 60, targetX: W/2, speed: 620 };
+
+  // ---------- Item types ----------
+  // kind: ects | coffee | book (good)  |  bug | phone (bad)
+  const ITEMS = {
+    ects:   { emoji:'🎓', good:true,  r:22 },
+    coffee: { emoji:'☕', good:true,  r:20 },
+    book:   { emoji:'📚', good:true,  r:22 },
+    bug:    { emoji:'🐛', good:false, r:22 },
+    phone:  { emoji:'📱', good:false, r:20 }
+  };
+
+  // ---------- Input ----------
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    if(['ArrowLeft','ArrowRight','a','d','A','D',' '].includes(e.key)) e.preventDefault();
+    keys[e.key.toLowerCase()] = true;
+    if(e.key === ' ' && state.scene === 'play') togglePause();
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  function pointerX(clientX){
+    const rect = cv.getBoundingClientRect();
+    return (clientX - rect.left) / rect.width * W;
+  }
+  let dragging = false;
+  cv.addEventListener('pointerdown', e => { dragging = true; player.targetX = pointerX(e.clientX); });
+  cv.addEventListener('pointermove', e => { if(dragging) player.targetX = pointerX(e.clientX); });
+  window.addEventListener('pointerup', () => dragging = false);
+
+  // ---------- DOM refs ----------
+  const el = id => document.getElementById(id);
+  const scr = { start:el('startScreen'), info:el('infoScreen'), end:el('endScreen'), pause:el('pauseScreen') };
+  const hud = el('hud'), pill = el('pill'), pauseBtn = el('pauseBtn'), toast = el('toast');
+
+  function show(scene){
+    Object.values(scr).forEach(s => s.classList.add('hidden'));
+    if(scr[scene]) scr[scene].classList.remove('hidden');
+    const inGame = scene === 'play';
+    hud.classList.toggle('hidden', !inGame);
+    pill.classList.toggle('hidden', !inGame);
+    pauseBtn.classList.toggle('hidden', !inGame);
+  }
+
+  // ---------- Flow ----------
+  function startGame(){
+    state.blok = 0; state.ects = 0; state.energy = 100; state.score = 0; state.won = false;
+    beginBlok();
+  }
+
+  function beginBlok(){
+    const b = BLOKKEN[state.blok];
+    state.tLeft = b.dur;
+    state.items = [];
+    state.lastSpawn = 0;
+    state.scene = 'play';
+    state.energy = Math.min(100, state.energy + 15); // small recovery each blok
+    player.x = player.targetX = W/2;
+    pill.textContent = b.name;
+    show('play');
+    state.running = true;
+    updateHUD();
+  }
+
+  function endBlok(){
+    state.running = false;
+    const last = state.blok >= BLOKKEN.length - 1;
+    const b = BLOKKEN[state.blok];
+    el('infoTag').textContent = last ? 'Laatste blok' : 'Blok voltooid';
+    el('infoTitle').textContent = b.name + ' afgerond!';
+    el('infoEcts').textContent = Math.floor(state.ects);
+    el('infoEnergy').textContent = Math.round(state.energy) + '%';
+    el('factEm').textContent = b.fact.em;
+    el('factText').textContent = b.fact.text;
+    el('nextBtn').textContent = last ? 'Bekijk je resultaat ▸' : 'Volgende blok ▸';
+    state.scene = 'info';
+    show('info');
+  }
+
+  function nextBlok(){
+    if(state.blok >= BLOKKEN.length - 1){ finish(); return; }
+    state.blok++;
+    beginBlok();
+  }
+
+  function gameOver(reason){
+    state.running = false;
+    finish(reason);
+  }
+
+  function finish(reason){
+    const ects = Math.floor(state.ects);
+    state.won = ects >= 45 && !reason;
+    const e = el('endEmoji'), t = el('endTitle'), txt = el('endText');
+    if(reason === 'energy'){
+      e.textContent = '😵'; t.textContent = 'Opgebrand!';
+      txt.innerHTML = 'Je energie was op — te veel bugs en afleidingen. Rust uit, plan slimmer en probeer het opnieuw!';
+    } else if(ects >= 60){
+      e.textContent = '🏆'; t.textContent = 'Perfecte propedeuse!';
+      txt.innerHTML = 'Alle <b>60 ECTS</b> gehaald — je P is binnen mét glans. Klaar voor jaar 2!';
+    } else if(ects >= 45){
+      e.textContent = '🎓'; t.textContent = 'Propedeuse gehaald!';
+      txt.innerHTML = 'Je haalde <b>'+ects+' ECTS</b> (≥ 45): positief BSA — je gaat door naar jaar 2!';
+    } else {
+      e.textContent = '📉'; t.textContent = 'Negatief BSA';
+      txt.innerHTML = 'Je haalde <b>'+ects+' ECTS</b>, maar je hebt er minstens <b>45</b> nodig. Volgende keer beter!';
+    }
+    el('endEcts').textContent = ects;
+    el('endScore').textContent = state.score;
+    el('endBlok').textContent = (state.blok+1);
+    state.scene = 'end';
+    show('end');
+  }
+
+  function togglePause(){
+    if(state.scene === 'play'){ state.scene = 'pause'; state.running = false; show('pause'); }
+    else if(state.scene === 'pause'){ state.scene = 'play'; state.running = true; show('play'); state.lastTime = performance.now(); }
+  }
+
+  // ---------- Spawning ----------
+  function spawnItem(){
+    const b = BLOKKEN[state.blok];
+    const bad = Math.random() < b.badRate;
+    let kind;
+    if(bad){
+      kind = Math.random() < 0.6 ? 'bug' : 'phone';
+    } else {
+      const r = Math.random();
+      kind = r < 0.62 ? 'ects' : (r < 0.84 ? 'coffee' : 'book');
+    }
+    const def = ITEMS[kind];
+    const x = 30 + Math.random() * (W - 60);
+    const vy = b.fallMin + Math.random() * (b.fallMax - b.fallMin);
+    state.items.push({ kind, x, y: -30, vy, r: def.r, emoji: def.emoji, good: def.good, rot: (Math.random()-.5)*0.6 });
+  }
+
+  function burst(x, y, color, n){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, sp = 60 + Math.random()*140;
+      state.particles.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 40, life:.6+Math.random()*.3, color });
+    }
+  }
+
+  let toastTimer = 0;
+  function showToast(text, color){
+    toast.textContent = text; toast.style.color = color || '#fff';
+    toast.style.opacity = '1'; toastTimer = 1.1;
+  }
+
+  // ---------- Update ----------
+  function update(dt){
+    // move player
+    let dir = 0;
+    if(keys['arrowleft']||keys['a']) dir -= 1;
+    if(keys['arrowright']||keys['d']) dir += 1;
+    if(dir !== 0){ player.x += dir * player.speed * dt; player.targetX = player.x; }
+    else { player.x += (player.targetX - player.x) * Math.min(1, dt*12); }
+    player.x = Math.max(player.w/2, Math.min(W - player.w/2, player.x));
+
+    // timer
+    state.tLeft -= dt;
+    if(state.tLeft <= 0){ state.tLeft = 0; endBlok(); return; }
+
+    // spawn
+    const b = BLOKKEN[state.blok];
+    state.lastSpawn += dt*1000;
+    if(state.lastSpawn >= b.spawn){ state.lastSpawn = 0; spawnItem(); }
+
+    // items
+    const catchY = player.y - 6;
+    for(let i = state.items.length - 1; i >= 0; i--){
+      const it = state.items[i];
+      it.y += it.vy * dt;
+      it.rot += dt * (it.good ? 0.4 : 1.6) * Math.sign(it.rot||1);
+
+      // collision with player basket
+      if(it.y > catchY - it.r && it.y < player.y + player.h/2 &&
+         Math.abs(it.x - player.x) < player.w/2 + it.r*0.5){
+        collect(it);
+        state.items.splice(i,1);
+        continue;
+      }
+      if(it.y - it.r > H){ state.items.splice(i,1); }
+    }
+
+    // particles
+    for(let i=state.particles.length-1;i>=0;i--){
+      const p = state.particles[i];
+      p.life -= dt; p.vy += 300*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.life <= 0) state.particles.splice(i,1);
+    }
+
+    if(toastTimer > 0){ toastTimer -= dt; if(toastTimer <= 0) toast.style.opacity = '0'; }
+
+    // lose check
+    if(state.energy <= 0){ gameOver('energy'); return; }
+  }
+
+  function collect(it){
+    switch(it.kind){
+      case 'ects':
+        state.ects = Math.min(60, state.ects + 1);
+        state.score += 100;
+        burst(it.x, it.y, '#28d17c', 14);
+        showToast('+1 ECTS', '#7dffb8');
+        break;
+      case 'coffee':
+        state.energy = Math.min(100, state.energy + 12);
+        state.score += 30;
+        burst(it.x, it.y, '#c98a3b', 10);
+        showToast('+energie ☕', '#f0b56b');
+        break;
+      case 'book':
+        state.score += 150;
+        state.energy = Math.min(100, state.energy + 4);
+        burst(it.x, it.y, '#ffd23f', 12);
+        showToast(KNOWLEDGE_TOASTS[Math.floor(Math.random()*KNOWLEDGE_TOASTS.length)], '#ffe27a');
+        break;
+      case 'bug':
+        state.energy = Math.max(0, state.energy - 16);
+        state.score = Math.max(0, state.score - 40);
+        burst(it.x, it.y, '#ff5470', 12);
+        showToast('Bug! −energie', '#ff8ca0');
+        flash();
+        break;
+      case 'phone':
+        state.energy = Math.max(0, state.energy - 10);
+        burst(it.x, it.y, '#ff5470', 10);
+        showToast('Afgeleid! 📱', '#ff8ca0');
+        break;
+    }
+    updateHUD();
+  }
+
+  let flashT = 0;
+  function flash(){ flashT = 0.22; }
+
+  function updateHUD(){
+    el('ectsNow').textContent = Math.floor(state.ects);
+    el('energyNow').textContent = Math.round(state.energy);
+    el('ectsFill').style.width = (state.ects/60*100) + '%';
+    el('energyFill').style.width = state.energy + '%';
+    el('energyFill').style.background = state.energy < 30
+      ? 'linear-gradient(90deg,#ff5470,#ff9aae)'
+      : 'linear-gradient(90deg,#28d17c,#7dffb8)';
+  }
+
+  // ---------- Render ----------
+  function drawBackground(){
+    // sky gradient
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#242a55'); g.addColorStop(1,'#12152b');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+    // subtle campus skyline
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    const base = H-120;
+    const buildings = [[20,180],[70,240],[130,150],[200,300],[280,200],[350,260],[420,170]];
+    buildings.forEach(([x,h]) => ctx.fillRect(x, base-h, 44, h));
+    // windows
+    ctx.fillStyle = 'rgba(255,210,63,0.06)';
+    buildings.forEach(([x,h]) => {
+      for(let wy = base-h+14; wy < base-10; wy += 22)
+        for(let wx = x+6; wx < x+38; wx += 14) ctx.fillRect(wx, wy, 7, 9);
+    });
+
+    // ground
+    ctx.fillStyle = '#0d1024';
+    ctx.fillRect(0, H-46, W, 46);
+    ctx.strokeStyle = 'rgba(230,0,126,.5)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0,H-46); ctx.lineTo(W,H-46); ctx.stroke();
+  }
+
+  function drawPlayer(){
+    const {x,y,w} = player;
+    // body / desk basket
+    ctx.save();
+    ctx.translate(x,y);
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.ellipse(0, 40, w/2, 10, 0, 0, Math.PI*2); ctx.fill();
+    // catcher tray
+    ctx.fillStyle = '#e6007e';
+    roundRect(-w/2, 10, w, 24, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    roundRect(-w/2, 10, w, 8, 6); ctx.fill();
+    ctx.restore();
+    // student emoji
+    ctx.font = '40px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🧑‍💻', x, y-6);
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function render(){
+    drawBackground();
+
+    // items
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    state.items.forEach(it => {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.rot*0.25);
+      ctx.font = (it.r*1.9|0) + 'px serif';
+      ctx.fillText(it.emoji, 0, 0);
+      ctx.restore();
+    });
+
+    drawPlayer();
+
+    // particles
+    state.particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+
+    // timer bar (top center under pill)
+    const b = BLOKKEN[state.blok];
+    const frac = state.tLeft / b.dur;
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    roundRect(W/2-70, 42, 140, 6, 3); ctx.fill();
+    ctx.fillStyle = frac < 0.25 ? '#ff5470' : '#ffd23f';
+    roundRect(W/2-70, 42, 140*frac, 6, 3); ctx.fill();
+
+    // damage flash
+    if(flashT > 0){
+      ctx.fillStyle = 'rgba(255,84,112,'+(flashT*1.2)+')';
+      ctx.fillRect(0,0,W,H);
+    }
+  }
+
+  // ---------- Loop ----------
+  function loop(now){
+    const dt = Math.min(0.05, (now - state.lastTime)/1000) || 0;
+    state.lastTime = now;
+    if(state.running && state.scene === 'play'){
+      update(dt);
+      if(flashT > 0) flashT -= dt;
+    }
+    if(['play','pause'].includes(state.scene)) render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---------- Wire buttons ----------
+  el('startBtn').onclick = () => { state.lastTime = performance.now(); startGame(); };
+  el('nextBtn').onclick = nextBlok;
+  el('restartBtn').onclick = () => { state.lastTime = performance.now(); startGame(); };
+  el('resumeBtn').onclick = togglePause;
+  el('quitBtn').onclick = () => { state.scene = 'start'; state.running = false; show('start'); };
+  pauseBtn.onclick = togglePause;
+
+  show('start');
+})();
+</script>
+</body>
+</html>
