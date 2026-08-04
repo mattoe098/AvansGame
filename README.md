@@ -31,12 +31,13 @@ python3 -m http.server 8000
 
 ## Files
 
+Everything lives in a **single file** — `index.html` — with the CSS and JavaScript
+(including the app logic and the curated suggestions) inlined. The only external
+dependency is Leaflet, loaded from a CDN.
+
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page structure |
-| `styles.css` | Styling / layout |
-| `app.js` | App logic: form, list, map, storage, geocoding |
-| `suggestions.js` | Curated list of suggested Ontario places (with coordinates) |
+| `index.html` | The whole app: markup, styles, and scripts in one file |
 
 ## Tech
 
