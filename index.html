@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ontario Places · Prices &amp; Hours Tracker</title>
+  <meta name="description" content="Track your favourite places in Ontario — save their price and opening hours, see them on a map, and discover new spots." />
+
+  <!-- Leaflet (map) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark">◉</span>
+        <div>
+          <h1>Ontario Places</h1>
+          <p class="tagline">Save prices &amp; hours · pin them on the map</p>
+        </div>
+      </div>
+      <div class="header-stats" id="headerStats"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Add place form -->
+    <section class="panel" aria-labelledby="addTitle">
+      <h2 id="addTitle" class="panel-title">Add a place</h2>
+      <form id="placeForm" class="place-form" autocomplete="off">
+        <div class="field span-2">
+          <label for="name">Place name <span class="req">*</span></label>
+          <input id="name" name="name" type="text" placeholder="e.g. Ripley's Aquarium" required />
+        </div>
+
+        <div class="field span-2">
+          <label for="address">Address / city <span class="hint">(used to find it on the map)</span></label>
+          <input id="address" name="address" type="text" placeholder="e.g. 288 Bremner Blvd, Toronto" />
+        </div>
+
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="Attraction">Attraction</option>
+            <option value="Restaurant">Restaurant</option>
+            <option value="Cafe">Cafe</option>
+            <option value="Park">Park / Nature</option>
+            <option value="Museum">Museum / Gallery</option>
+            <option value="Hotel">Hotel / Stay</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="price">Price</label>
+          <input id="price" name="price" type="text" placeholder="e.g. $25, Free, $$" />
+        </div>
+
+        <div class="field">
+          <label for="openTime">Opens</label>
+          <input id="openTime" name="openTime" type="time" />
+        </div>
+
+        <div class="field">
+          <label for="closeTime">Closes</label>
+          <input id="closeTime" name="closeTime" type="time" />
+        </div>
+
+        <div class="field span-2">
+          <label>Open days</label>
+          <div class="days" id="daysPicker" role="group" aria-label="Open days">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="form-actions span-2">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Add place</button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">Clear</button>
+          <span class="form-status" id="formStatus" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Layout: list + map -->
+    <div class="grid">
+      <section class="panel" aria-labelledby="listTitle">
+        <div class="panel-head">
+          <h2 id="listTitle" class="panel-title">Your places</h2>
+          <div class="list-tools">
+            <input id="search" type="search" placeholder="Search…" aria-label="Search your places" />
+            <button type="button" class="btn btn-ghost btn-sm" id="clearAllBtn" title="Remove all saved places">Clear all</button>
+          </div>
+        </div>
+        <div id="placesList" class="places-list"></div>
+      </section>
+
+      <section class="panel map-panel" aria-labelledby="mapTitle">
+        <h2 id="mapTitle" class="panel-title">Map</h2>
+        <div id="map" class="map"></div>
+        <p class="map-note">Pins show every saved place we could locate in Ontario. Click a pin for details.</p>
+      </section>
+    </div>
+
+    <!-- Suggestions -->
+    <section class="panel" aria-labelledby="suggestTitle">
+      <div class="panel-head">
+        <h2 id="suggestTitle" class="panel-title">Suggested places in Ontario</h2>
+        <p class="panel-sub">One tap to add these popular spots (with prices, hours &amp; map pins ready to go).</p>
+      </div>
+      <div id="suggestList" class="suggest-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built for exploring Ontario · Data is saved in your browser (localStorage). Map data © OpenStreetMap contributors.</p>
+    </div>
+  </footer>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="suggestions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
